@@ -1,4 +1,4 @@
-"""SQLAlchemy models for the multi-agent system."""
+"""SQLAlchemy models for the multi-agent system.数据库表结构"""
 
 import enum
 import uuid

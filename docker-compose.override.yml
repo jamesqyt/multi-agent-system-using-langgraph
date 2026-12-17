@@ -1,0 +1,13 @@
+# Local development only. Keep published ports on this machine.
+services:
+  db:
+    ports: !override ["127.0.0.1:5432:5432"]
+  redis:
+    ports: !override ["127.0.0.1:6379:6379"]
+  api:
+    ports: !override ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+  worker:
+    # MemorySaver keeps approval checkpoints in the executing process.
+    command: celery -A src.worker.celery_app worker --loglevel=info --pool=solo

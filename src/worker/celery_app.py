@@ -16,8 +16,8 @@ from src.database.models import Task, TaskStatus
 # Create Celery app
 celery_app = Celery(
     "agent_worker",
-    broker=os.environ.get("CELERY_BROKER_URL"),
-    backend=os.environ.get("CELERY_RESULT_BACKEND"),
+    broker=os.environ.get("CELERY_BROKER_URL"), # 	任务消息的传递地址
+    backend=os.environ.get("CELERY_RESULT_BACKEND"),    # 	后台任务返回结果的存储地址
 )
 
 # Configure Celery
@@ -59,7 +59,7 @@ def _append_log(task_id: str, agent: str, action: str):
             task.agent_logs = task.agent_logs + [log_entry]
 
 
-@celery_app.task(bind=True, max_retries=3)
+@celery_app.task(bind=True, max_retries=3)  # 将普通 Python 函数注册并封装成 Celery 任务。
 def execute_workflow(self, task_id: str, prompt: str) -> dict[str, Any]:
     """
     Execute the multi-agent workflow for a task.
@@ -88,7 +88,7 @@ def execute_workflow(self, task_id: str, prompt: str) -> dict[str, Any]:
         _append_log(task_id, "ResearchAgent", "Searching for LangGraph features")
         
         # Run the workflow
-        result = run_workflow(task_id, prompt)
+        result = run_workflow(task_id, prompt)  # 调用工作流
         
         # Log research complete
         log_agent_action(task_id, "ResearchAgent", "Research completed")
@@ -98,17 +98,17 @@ def execute_workflow(self, task_id: str, prompt: str) -> dict[str, Any]:
         _append_log(task_id, "WritingAgent", "Drafting comparison summary")
         
         # Check if workflow was interrupted (waiting for approval)
-        interrupt_info = get_interrupt_info(result)
+        interrupt_info = get_interrupt_info(result)     # 得到中断返回的信息
         if interrupt_info:
             # Workflow paused for approval
-            _update_task_db(task_id, TaskStatus.AWAITING_APPROVAL)
+            _update_task_db(task_id, TaskStatus.AWAITING_APPROVAL)  # 更新 PostgreSQL
             log_agent_action(task_id, "Orchestrator", "Workflow paused for approval", "awaiting_approval")
             _append_log(task_id, "Orchestrator", "Awaiting human approval")
-            return {
+            return {    # 返回 Celery 任务结果
                 "status": "AWAITING_APPROVAL",
                 "task_id": task_id,
                 "interrupt": interrupt_info,
-            }
+            }   # 第一次后台任务结束
         
         # Workflow completed
         final_status = result.get("status", WorkflowStatus.COMPLETED)
@@ -166,13 +166,13 @@ def resume_workflow(self, task_id: str, approved: bool, feedback: str = "") -> d
         
         # Resume the workflow with approval response
         resume_value = {"approved": approved, "feedback": feedback}
-        result = run_workflow(task_id, "", resume=True, resume_value=resume_value)
+        result = run_workflow(task_id, "", resume=True, resume_value=resume_value)  # 又调用了一次工作流
         
         # Get final status
         final_status = result.get("status", WorkflowStatus.COMPLETED)
         final_result = result.get("result", "")
         
-        if final_status == WorkflowStatus.COMPLETED:
+        if final_status == WorkflowStatus.COMPLETED:    # 更新PostgreSQL数据库
             _update_task_db(task_id, TaskStatus.COMPLETED, final_result)
             log_agent_action(task_id, "Orchestrator", "Workflow completed successfully", "completed")
             _append_log(task_id, "Orchestrator", "Workflow completed")

@@ -13,7 +13,7 @@ from src.shared.redis_client import delete_workspace
 
 
 # Create a global checkpointer for state persistence
-_checkpointer = MemorySaver()
+_checkpointer = MemorySaver()   # 把检查点保存在进程内存中的实现
 
 
 def approval_node(state: WorkflowState) -> Command[Literal["finalize", "failed"]]:
@@ -34,7 +34,7 @@ def approval_node(state: WorkflowState) -> Command[Literal["finalize", "failed"]
     
     # Pause and wait for human approval
     # The value passed to interrupt() is returned under __interrupt__ to the caller
-    approval_response = interrupt({
+    approval_response = interrupt({     # 执行中断
         "question": "Do you approve this draft?",
         "task_id": task_id,
         "draft": draft,
@@ -49,6 +49,7 @@ def approval_node(state: WorkflowState) -> Command[Literal["finalize", "failed"]
         feedback = ""
     
     if approved:
+        # 指定下一个执行节点，同时更新共享状态
         return Command(goto="finalize", update={"approved": True, "feedback": feedback})
     else:
         return Command(goto="failed", update={"approved": False, "feedback": feedback})
@@ -68,7 +69,7 @@ def finalize_node(state: WorkflowState) -> dict[str, Any]:
     draft = state.get("draft", "")
     
     # Clean up Redis workspace
-    delete_workspace(task_id)
+    delete_workspace(task_id)   # 清理 Redis 临时工作区
     
     return {
         "result": draft,
@@ -110,7 +111,7 @@ def create_workflow() -> StateGraph:
     Returns:
         Compiled StateGraph ready for execution
     """
-    builder = StateGraph(WorkflowState)
+    builder = StateGraph(WorkflowState)     # 创建图，状态是 WorkflowState
     
     # Add nodes
     builder.add_node("research", research_node)
@@ -162,6 +163,7 @@ def run_workflow(
             "prompt": prompt,
             "status": WorkflowStatus.RUNNING,
         }
+        # 当工作流发生中断时，graph.invoke() 会返回包含中断信息的结果
         result = graph.invoke(initial_state, config=config)
     
     return result

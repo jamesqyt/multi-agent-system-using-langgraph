@@ -1,4 +1,4 @@
-"""FastAPI application for the multi-agent system."""
+"""FastAPI application for the multi-agent system.	FastAPI 应用入口"""
 
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator

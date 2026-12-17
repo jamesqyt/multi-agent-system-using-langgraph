@@ -14,9 +14,9 @@ from src.shared.llm_provider import get_llm
 
 
 @retry(
-    stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=1, min=2, max=10),
-    reraise=True,
+    stop=stop_after_attempt(3), # 最多尝试3次
+    wait=wait_exponential(multiplier=1, min=2, max=10), # 根据失败次数调整等待时间
+    reraise=True,   # 	所有尝试失败后重新抛出原始异常
 )
 def research_with_retry(tool_func: Any, query: str) -> str:
     """
@@ -107,6 +107,7 @@ def research_node(state: WorkflowState) -> dict[str, Any]:
                 "ResearchAgent",
                 f"Failed to research {topic}: {str(e)}"
             )
+            # 失败信息写入，会导致后续流程不中断
             research_results[topic] = f"Research failed: {str(e)}"
     
     log_agent_action(

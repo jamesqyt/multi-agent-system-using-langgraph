@@ -3,7 +3,7 @@ version: '3.8'
 services:
   # 1. Database Service
   db:
-    image: postgres:15
+    image: postgres:15  # 使用已经存在的镜像
     restart: always
     environment:
       POSTGRES_USER: user
@@ -33,7 +33,7 @@ services:
 
   # 3. API Service (FastAPI)
   api:
-    build: .
+    build: .  # 根据当前项目目录中的 Dockerfile 构建镜像
     command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
     ports:
       - "8000:8000"
